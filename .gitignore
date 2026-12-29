@@ -24,3 +24,7 @@ wheels/
 *.db
 *.sqlite*
 .committer/
+
+# Coverage reports
+.coverage
+coverage.xml

@@ -7,7 +7,7 @@ pre-commit:
 	uv run pre-commit run --all-files
 
 test:
-	uv run pytest --cov=$(PACKAGE_NAMES) --cov-report=xml $(PACKAGE_NAMES)
+	uv run pytest $(addprefix --cov=,$(PACKAGE_NAMES)) --cov-report=xml $(TEST_DIR)
 
 install:
 	uv sync
@@ -21,14 +21,13 @@ build-agent-x:
 push-agent-x:
 	docker push ${agent}:latest
 
-check:
-	lint test
+check: lint test
 
 # Linting and Formatting Checks
 lint:
-	uv run ruff check $(PACKAGE_NAME) $(TEST_DIR)
-	uv run black --check $(PACKAGE_NAME) $(TEST_DIR)
-	uv run isort --check-only $(PACKAGE_NAME) $(TEST_DIR)
+	uv run ruff check $(PACKAGE_NAMES) $(TEST_DIR)
+	uv run black --check $(PACKAGE_NAMES) $(TEST_DIR)
+	uv run isort --check-only $(PACKAGE_NAMES) $(TEST_DIR)
 
 up:
 	uv run langgraph dev
