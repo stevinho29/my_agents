@@ -17,6 +17,12 @@ from committer.const import (
     MAX_TOOL_ROUNDS,
     NO_UNSTAGED_FILE,
 )
+from committer.exceptions import (
+    GitCommandError,
+    PlanError,
+    RepositoryError,
+    RollbackError,
+)
 from committer.feedback import parse_review, review_plan
 from committer.log_config import format_log
 from committer.metrics import (
@@ -49,7 +55,7 @@ def path_analyser(state: CommitterState, runtime: Runtime):
             "warning",
             relative_path=relative_path,
         )
-        raise Exception("only relative path from user's ~ dir are allowed")
+        raise RepositoryError("only relative path from user's ~ dir are allowed")
 
     input_path = Path.home() / relative_path
 
@@ -60,7 +66,7 @@ def path_analyser(state: CommitterState, runtime: Runtime):
             "warning",
             path=str(input_path),
         )
-        raise Exception(f"This directory does not exist: {input_path}")
+        raise RepositoryError(f"This directory does not exist: {input_path}")
 
     git_checks(path=input_path, runtime=runtime)
     format_log(runtime, "Repository checks passed", path=str(input_path))
@@ -77,10 +83,10 @@ def path_analyser(state: CommitterState, runtime: Runtime):
 def git_checks(path: Path, runtime: Runtime):
     if not Path(path / ".git").is_dir():
         format_log(runtime, f"This directory is not a git repo: {path}", "warning")
-        raise Exception(f"This directory is not a git repo: {path}")
+        raise RepositoryError(f"This directory is not a git repo: {path}")
 
     result = subprocess.run(
-        ["git", "remote", "-v"], text=True, capture_output=True, cwd=path
+        ["git", "remote", "-v"], text=True, capture_output=True, cwd=path, check=False
     )
 
     if result.stdout == "":
@@ -91,11 +97,11 @@ def git_checks(path: Path, runtime: Runtime):
             path=str(path),
             stderr=result.stderr,
         )
-        raise Exception(f"This repo has no remote server configured: {path}")
+        raise RepositoryError(f"This repo has no remote server configured: {path}")
 
     # detect unmerged files / conflicts
     result = subprocess.run(
-        ["git", "ls-files", "-u"], text=True, capture_output=True, cwd=path
+        ["git", "ls-files", "-u"], text=True, capture_output=True, cwd=path, check=False
     )
 
     if result.stdout != "":
@@ -106,7 +112,7 @@ def git_checks(path: Path, runtime: Runtime):
             path=str(path),
             unmerged=result.stdout,
         )
-        raise Exception(
+        raise RepositoryError(
             f"This repo has ongoing conflicts, please fix them before proceeding: {path}"
         )
 
@@ -116,6 +122,7 @@ def git_checks(path: Path, runtime: Runtime):
         text=True,
         capture_output=True,
         cwd=path,
+        check=False,
     )
     # rev-parse always prints the path: the repo is locked only if the file exists
     if (path / result.stdout.strip()).exists():
@@ -126,7 +133,7 @@ def git_checks(path: Path, runtime: Runtime):
             path=str(path),
             stderr=result.stderr,
         )
-        raise Exception(f"This git repo is locked: {path}")
+        raise RepositoryError(f"This git repo is locked: {path}")
 
 
 def is_there_any_unstaged_file(state: CommitterState, runtime: Runtime):
@@ -136,6 +143,7 @@ def is_there_any_unstaged_file(state: CommitterState, runtime: Runtime):
         cwd=absolute_path,
         capture_output=True,
         text=True,
+        check=False,
     )
     if NO_UNSTAGED_FILE in result.stdout:
         format_log(runtime, "No file to commit")
@@ -164,9 +172,10 @@ def _get_unstaged_files(path: Path) -> list[str]:
         cwd=path,
         capture_output=True,
         text=True,
+        check=False,
     )
     if result.returncode != 0:
-        raise Exception(result.stderr)
+        raise GitCommandError(result.stderr)
 
     entries = result.stdout.split("\0")
     files = []
@@ -213,9 +222,10 @@ def get_repository_tree(path: Path) -> str:
         cwd=path,
         capture_output=True,
         text=True,
+        check=False,
     )
     if result.returncode != 0:
-        raise Exception(result.stderr)
+        raise GitCommandError(result.stderr)
 
     paths = sorted(set(result.stdout.splitlines()))
     return "\n".join(p for p in paths if not _is_excluded(p))
@@ -326,7 +336,7 @@ def generate_list_of_commits(state: CommitterState, runtime: Runtime):
     # llm must generate a list of commits
     if not result.get("commits"):
         format_log(runtime, "LLM returned no commit", "error")
-        raise Exception("No commit has been generated")
+        raise PlanError("No commit has been generated")
 
     # every file must be part of a commit
     paths_taken_in_account = [
@@ -335,7 +345,7 @@ def generate_list_of_commits(state: CommitterState, runtime: Runtime):
     for file in files:
         if file not in paths_taken_in_account:
             format_log(runtime, "File missing from the LLM plan", "error", file=file)
-            raise Exception(f"{file} has not been included in any commit by the LLM")
+            raise PlanError(f"{file} has not been included in any commit by the LLM")
 
     format_log(
         runtime,
@@ -499,6 +509,7 @@ def apply_commits(state: CommitterState, runtime: Runtime):
             cwd=absolute_path,
             capture_output=True,
             text=True,
+            check=False,
         )
         if r.returncode != 0:
             format_log(
@@ -516,6 +527,7 @@ def apply_commits(state: CommitterState, runtime: Runtime):
             cwd=absolute_path,
             capture_output=True,
             text=True,
+            check=False,
         )
         if r.returncode != 0:
             format_log(
@@ -552,7 +564,7 @@ def apply_commits(state: CommitterState, runtime: Runtime):
 
 def _git(absolute_path: str, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
-        ["git", *args], cwd=absolute_path, capture_output=True, text=True
+        ["git", *args], cwd=absolute_path, capture_output=True, text=True, check=False
     )
 
 
@@ -591,7 +603,7 @@ def rollback(state: CommitterState, runtime: Runtime):
                 stderr=r.stderr,
                 head_before=head_before,
             )
-            raise Exception(f"Rollback failed ({' '.join(step)}): {r.stderr}")
+            raise RollbackError(f"Rollback failed ({' '.join(step)}): {r.stderr}")
 
     rolled_back = 0
     for commit in commits:
