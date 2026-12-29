@@ -1,0 +1,9 @@
+{
+  "dependencies": ["langchain-anthropic", "./watcher", ".ticket_automation", "./committer"],
+  "graphs": {
+    "watcher": "./watcher/agent.py:agent",
+    "ticket_automation": "./ticket_automation/agent.py:agent",
+    "committer": "./committer/agent.py:agent"
+  },
+  "env": "./.env"
+}
