@@ -54,6 +54,22 @@ uv run langgraph dev
 
 Le serveur local ouvre LangGraph Studio, où l'on peut lancer chaque graphe, voir les interruptions et y répondre. `langgraph dev` n'est pas un mode de production.
 
+## Commandes Make
+
+| Commande | Effet |
+|---|---|
+| `make install` | Installe les dépendances (`uv sync`) |
+| `make start-dev` ou `make up` | Lance le serveur local (`uv run langgraph dev`) |
+| `make format` | Formate et corrige le code des trois agents et de `tests/` (black, isort, `ruff check --fix --unsafe-fixes`) |
+| `make lint` | Vérifie le style des trois agents et de `tests/` avec ruff, black et isort |
+| `make pre-commit` | Lance les hooks pre-commit sur tous les fichiers |
+| `make test` | Lance les tests avec la couverture des trois agents (rapport dans `coverage.xml`) |
+| `make check` | Lint puis tests |
+| `make build-agent-x agent=<nom>` | Construit l'image Docker `<nom>:latest` (`langgraph build`) |
+| `make push-agent-x agent=<nom>` | Pousse l'image `<nom>:latest` avec `docker push` |
+
+Les commandes `build-agent-x` et `push-agent-x` demandent Docker.
+
 ## Tests
 
 ```bash
