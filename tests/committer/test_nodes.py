@@ -303,7 +303,11 @@ def test_route_after_apply():
 
 def commit_titles(repo):
     r = subprocess.run(
-        ["git", "log", "--format=%s"], cwd=repo, capture_output=True, text=True
+        ["git", "log", "--format=%s"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     return r.stdout.splitlines() if r.returncode == 0 else []
 

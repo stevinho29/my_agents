@@ -30,7 +30,11 @@ def test_failure_rolls_back_every_commit(repo):
     assert out["in_error"] is True
     # no commit of the run is left, files are back in the working tree, nothing staged
     log = subprocess.run(
-        ["git", "log", "--format=%s"], cwd=repo, capture_output=True, text=True
+        ["git", "log", "--format=%s"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout
     assert "feat: a" not in log
     if head_before is not None:

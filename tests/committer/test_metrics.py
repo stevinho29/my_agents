@@ -7,6 +7,7 @@ from langchain_core.outputs import ChatGeneration, LLMResult
 
 from committer import nodes
 from committer.agent import agent
+from committer.exceptions import RepositoryError
 from committer.metrics import UsageCallback, estimate_cost
 
 
@@ -123,7 +124,7 @@ def test_node_failure_emits_alert(tmp_path, monkeypatch, caplog):
     graph = agent()
     logging.getLogger("committer").propagate = True
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    with pytest.raises(Exception):
+    with pytest.raises(RepositoryError, match="does not exist"):
         graph.invoke(
             {"relative_path": "missing", "dry_run": True},
             {"configurable": {"thread_id": "alert"}},
@@ -170,11 +171,19 @@ def test_apply_commits_really_commits(repo, monkeypatch):
 
     assert out["commits"][0]["status"] == "done"
     log = subprocess.run(
-        ["git", "log", "--format=%s"], cwd=repo, capture_output=True, text=True
+        ["git", "log", "--format=%s"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
     assert log.strip() == "feat: add a"
     status = subprocess.run(
-        ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True
+        ["git", "status", "--porcelain"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
     assert status == ""
 
@@ -231,5 +240,8 @@ def test_too_many_invalid_reviews_reject_the_plan(repo):
         out = graph.invoke(Command(resume="nope"), cfg)
     assert "__interrupt__" not in out
     assert (
-        subprocess.run(["git", "log"], cwd=repo, capture_output=True).returncode != 0
+        subprocess.run(
+            ["git", "log"], cwd=repo, capture_output=True, check=False
+        ).returncode
+        != 0
     )  # nothing committed
