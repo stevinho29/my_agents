@@ -42,6 +42,7 @@ LANGSMITH_PROJECT=committer
 | `ANTHROPIC_API_KEY` | Clé d'API Anthropic | obligatoire |
 | `ANTHROPIC_MODEL` | Modèle utilisé par les agents | `claude-sonnet-4-6` |
 | `LANGSMITH_API_KEY`, `LANGSMITH_TRACING`, `LANGSMITH_PROJECT` | Traces LangSmith | désactivé sans clé |
+| `COMMITTER_DATABASE_URI` | Base Postgres de `committer`, prioritaire sur SQLite si joignable. Utiliser une base distincte de celle du serveur LangGraph. Sans effet sous ce serveur, qui impose sa propre persistance | non défini (SQLite) |
 | `COMMITTER_DB_PATH` | Base SQLite des checkpoints et du store de `committer` (`:memory:` pour une base jetable) | `.committer/committer.sqlite` |
 | `ALERT_MAX_COST_USD` | Seuil d'alerte du coût d'un run `committer` | `0.50` |
 | `ALERT_MAX_RUN_LATENCY_S` | Seuil d'alerte de la durée d'un run `committer` | `120` |

@@ -1,3 +1,6 @@
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.store.sqlite import SqliteStore
+
 from committer.persistence import get_checkpointer, get_store
 
 
@@ -12,3 +15,10 @@ def test_checkpointer_creates_the_database_directory(tmp_path):
     path = tmp_path / "nested" / "db.sqlite"
     get_checkpointer(str(path))
     assert path.exists()
+
+
+def test_unreachable_postgres_falls_back_to_sqlite(monkeypatch, tmp_path):
+    monkeypatch.setenv("COMMITTER_DATABASE_URI", "postgres://u:p@127.0.0.1:1/db")
+    monkeypatch.setenv("COMMITTER_DB_PATH", str(tmp_path / "db.sqlite"))
+    assert isinstance(get_checkpointer(), SqliteSaver)
+    assert isinstance(get_store(), SqliteStore)
