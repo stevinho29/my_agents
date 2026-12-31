@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-24.4
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -23,7 +23,7 @@ jobs:
     needs: test
     # Publish only what has been merged into main
     if: github.event_name == 'push'
-    runs-on: ubuntu-24.4
+    runs-on: ubuntu-24.04
     env:
       IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/my-agents
     steps:
