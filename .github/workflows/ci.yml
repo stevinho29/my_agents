@@ -24,6 +24,8 @@ jobs:
     # Publish only what has been merged into main
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
+    # Holds DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
+    environment: DOCKERHUB_USERNAME
     env:
       IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/my-agents
     steps:
