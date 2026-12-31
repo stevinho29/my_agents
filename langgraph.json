@@ -1,5 +1,6 @@
 {
-  "dependencies": ["langchain-anthropic", "./watcher", ".ticket_automation", "./committer"],
+  "python_version": "3.12",
+  "dependencies": ["."],
   "graphs": {
     "watcher": "./watcher/agent.py:agent",
     "ticket_automation": "./ticket_automation/agent.py:agent",
